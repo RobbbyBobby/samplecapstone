@@ -1,0 +1,51 @@
+version: "3.9"
+
+services:
+  frontend:
+    image: node:22
+    working_dir: /app
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    command: sh -c "npm install && npm run dev -- --host --port 5173"
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    depends_on:
+      - db
+
+  backend:
+    image: node:22
+    working_dir: /app
+    volumes:
+      - ./server:/app
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+    command: sh -c "npm install && npm run dev"
+    env_file:
+      - ./.env        # put your DB creds here
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    depends_on:
+      - db
+
+  db:
+    image: mysql:8
+    container_name: smartgrocer-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: devpass
+      MYSQL_DATABASE: smartgrocer
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppass
+    ports:
+      - "3306:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      # optional seed: create ./db/seed.sql and uncomment next line
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/seed.sql:ro
+
+volumes:
+  db_data:
